@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Absensi NFC</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    h1 {
+      color: #333;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+    #form {
+      margin-top: 20px;
+      background: #fff;
+      padding: 15px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <h1>Absensi Pelanggaran KAFFA Putra</h1>
+  <p>Silakan tap kartu NFC Anda...</p>
+
+  <div id="form">
+    <label>Nama Santri:</label><br>
+    <input type="text" id="nama"><br><br>
+    
+    <label>Pelanggaran:</label><br>
+    <input type="text" id="pelanggaran"><br><br>
+    
+    <label>Batas Hari:</label><br>
+    <input type="number" id="batas"><br><br>
+    
+    <button onclick="tambahData()">Simpan</button>
+  </div>
+
+  <table id="tabel">
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>Pelanggaran</th>
+        <th>Batas Hari</th>
+        <th>Status</th>
+        <th>Tanggal</th>
+	<th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+    </tbody>
+  </table>
+
+  <script>
+    async function tambahData() {
+      const nama = document.getElementById('nama').value;
+      const pelanggaran = document.getElementById('pelanggaran').value;
+      const batas = document.getElementById('batas').value;
+
+      if (!nama || !pelanggaran || !batas) {
+        alert("Lengkapi semua data!");
+        return;
+      }
+
+      // Kirim data ke server
+      const res = await fetch("/simpan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nama, pelanggaran, sanksi: batas })
+      });
+
+      const hasil = await res.json();
+      alert(hasil.pesan);
+
+      // Tambah ke tabel juga biar langsung kelihatan
+      const tabel = document.getElementById('tabel').getElementsByTagName('tbody')[0];
+      const row = tabel.insertRow();
+      row.insertCell(0).innerText = hasil.data.nama;
+      row.insertCell(1).innerText = hasil.data.pelanggaran;
+      row.insertCell(2).innerText = hasil.data.sanksi + " hari";
+      row.insertCell(3).innerText = "Aktif";
+      row.insertCell(4).innerText = hasil.data.tanggal;
+const aksiCell = row.insertCell(5);
+
+// Tombol Hapus
+const btnHapus = document.createElement("button");
+btnHapus.innerText = "Hapus";
+btnHapus.onclick = () => row.remove();
+aksiCell.appendChild(btnHapus);
+
+// Tombol Edit
+const btnEdit = document.createElement("button");
+btnEdit.innerText = "Edit";
+btnEdit.style.marginLeft = "5px";
+btnEdit.onclick = () => {
+  document.getElementById("nama").value = row.cells[0].innerText;
+  document.getElementById("pelanggaran").value = row.cells[1].innerText;
+  document.getElementById("batas").value = parseInt(row.cells[2].innerText);
+
+  row.remove(); // hapus baris lama, nanti disimpan lagi setelah diubah
+};
+aksiCell.appendChild(btnEdit);
+      // reset form
+      document.getElementById('nama').value = "";
+      document.getElementById('pelanggaran').value = "";
+      document.getElementById('batas').value = "";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+"name": "nfc-web",
+"version": "1.0.0",
+"main": "server26.js",
+"scripts": {
+"start": "node server26.js"
+},
+"dependencies": {
+"express": "^4.18.2"
+}
+}

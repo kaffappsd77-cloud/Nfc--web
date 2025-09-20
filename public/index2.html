@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Absensi NFC</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    h1 {
+      color: #333;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+    #form {
+      margin-top: 20px;
+      background: #fff;
+      padding: 15px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <h1>Absensi Pelanggaran KAFFA Putra</h1>
+  <p>Silakan tap kartu NFC Anda...</p>
+
+  <div id="form">
+    <label>Nama Santri:</label><br>
+    <input type="text" id="nama"><br><br>
+    
+    <label>Pelanggaran:</label><br>
+    <input type="text" id="pelanggaran"><br><br>
+    
+    <label>Batas Hari:</label><br>
+    <input type="number" id="batas"><br><br>
+    
+    <button onclick="tambahData()">Simpan</button>
+  </div>
+
+  <!-- Tombol download laporan -->
+  <button onclick="downloadLaporan()">Download Laporan</button>
+
+  <table id="tabel">
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>Pelanggaran</th>
+        <th>Batas Hari</th>
+        <th>Status</th>
+        <th>Tanggal</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+    </tbody>
+  </table>
+
+  <script>
+    // Saat halaman dibuka, ambil data dari server
+    window.onload = async () => {
+      const res = await fetch("/data");
+      const semuaData = await res.json();
+      const tbody = document.querySelector("#tabel tbody");
+      tbody.innerHTML = "";
+      semuaData.forEach((item, i) => tambahRow(item, i));
+    };
+
+    // Tambah data
+    async function tambahData() {
+      const nama = document.getElementById('nama').value;
+      const pelanggaran = document.getElementById('pelanggaran').value;
+      const batas = document.getElementById('batas').value;
+
+      if (!nama || !pelanggaran || !batas) {
+        alert("Lengkapi semua data!");
+        return;
+      }
+
+      const res = await fetch("/simpan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nama, pelanggaran, sanksi: batas })
+      });
+      const hasil = await res.json();
+      alert(hasil.pesan);
+
+      // Refresh tabel
+      window.onload();
+
+      // Reset form
+      document.getElementById('nama').value = "";
+      document.getElementById('pelanggaran').value = "";
+      document.getElementById('batas').value = "";
+    }
+
+    // Tambahkan baris tabel
+    function tambahRow(item, index) {
+      const tabel = document.getElementById('tabel').getElementsByTagName('tbody')[0];
+      const row = tabel.insertRow();
+
+      row.insertCell(0).innerText = item.nama;
+      row.insertCell(1).innerText = item.pelanggaran;
+      row.insertCell(2).innerText = item.sanksi + " hari";
+      row.insertCell(3).innerText = item.status;
+      row.insertCell(4).innerText = item.tanggal;
+
+      const aksiCell = row.insertCell(5);
+      const btnHapus = document.createElement("button");
+      btnHapus.innerText = "Hapus";
+      btnHapus.onclick = async () => {
+        await fetch(/hapus/${index}, { method: "DELETE" });
+        window.onload();
+      };
+      aksiCell.appendChild(btnHapus);
+    }
+
+    // Fungsi filter data
+    function filterData() {
+      const input = document.getElementById("cari")?.value.toLowerCase() || "";
+      const tabel = document.getElementById("tabel").getElementsByTagName("tbody")[0];
+      const rows = tabel.getElementsByTagName("tr");
+
+      for (let i = 0; i < rows.length; i++) {
+        const cells = rows[i].getElementsByTagName("td");
+        let cocok = false;
+        for (let j = 0; j < cells.length; j++) {
+          if (cells[j].innerText.toLowerCase().includes(input)) {
+            cocok = true;
+            break;
+          }
+        }
+        rows[i].style.display = cocok ? "" : "none";
+      }
+    }
+
+    // Fungsi download laporan CSV
+    function downloadLaporan() {
+      window.location.href = "/export";
+    }
+  </script>
+</body>
+</html>
